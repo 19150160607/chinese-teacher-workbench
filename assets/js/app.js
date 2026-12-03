@@ -78,6 +78,7 @@
       base.auth.username = (base.profile && base.profile.name) || "黄思雨";
     }
     (base.design || []).forEach(d => { if(d.teacher === "王雅琴") d.teacher = "黄思雨"; });
+    if(base.view === "composition") base.view = "home";
     return base;
   }
   function save(){
@@ -123,9 +124,6 @@
       if(exam.cls === "初二(3)班" || exam.cls === "初二(5)班" || !exam.cls){
         exam.cls = (state.profile && state.profile.classes[0]) || exam.cls;
       }
-    });
-    (state.composition || []).forEach(c => {
-      if(OLD_TO_NEW_NAME[c.student]) c.student = OLD_TO_NEW_NAME[c.student];
     });
     (state.evaluation || []).forEach(e => {
       const nn = OLD_TO_NEW_NAME[e.student];
@@ -317,10 +315,6 @@
     return m ? { title:m.name, desc:m.desc } : { title:"工作台", desc:"" };
   }
   function navBadge(key){
-    if(key==="composition"){
-      const n = state.composition.filter(r=>r.status==="待批改"||r.status==="批改中").length;
-      return n ? `<span class="badge">${n}</span>` : "";
-    }
     if(key==="homework"){
       const n = state.homework.filter(r=>r.status==="批改中").length;
       return n ? `<span class="badge">${n}</span>` : "";
@@ -382,8 +376,8 @@
     const p = state.profile;
     const designTotal = state.design.length;
     const designDone = state.design.filter(r=>r.status==="已完成").length;
-    const compTotal = state.composition.length;
-    const compDone = state.composition.filter(r=>r.status==="已批改").length;
+    const hwTotal = (state.homework||[]).length;
+    const hwPending = (state.homework||[]).filter(h=>h.status!=="已完成").length;
     const exam = curExam();
     const st = examStats(exam);
     const readP = Math.round(avg(state.classics.map(c=>num(c.progress))));
@@ -414,7 +408,7 @@
 
     const stats = [
       statTile(pct(designDone,designTotal), "var(--module-2)", "备课完成率", pct(designDone,designTotal)+"%", ` ${designDone}/${designTotal}`),
-      statTile(pct(compDone,compTotal), "var(--module-4)", "作文批改率", pct(compDone,compTotal)+"%", ` ${compDone}/${compTotal}`),
+      statTile(pct(hwPending,hwTotal), "var(--module-4)", "待批作业占比", pct(hwPending,hwTotal)+"%", ` ${hwPending}/${hwTotal}`),
       statTile(pct(st.count,st.rows), "var(--module-3)", "成绩录入完成", pct(st.count,st.rows)+"%", ` ${st.count}/${st.rows}`),
       statTile(readP, "var(--module-1)", "名著平均阅读进度", readP+"%", " 整本书"),
     ].join("");
@@ -429,7 +423,6 @@
     const overviewRows = [
       ["班级平均分", st.avg ? st.avg+" 分" : "—", exam?exam.name:""],
       ["及格率 / 优秀率", `${pct(st.pass,st.count)}% / ${pct(st.excellent,st.count)}%`, "≥90 及格 · ≥120 优秀"],
-      ["待批改作文", state.composition.filter(r=>r.status!=="已批改").length+" 篇", "作文与批改"],
       ["待讲评阅读", state.reading.filter(r=>r.status==="已使用").length+" 篇", "现代文阅读"],
       ["进行中名著", state.classics.filter(r=>r.status==="进行中").length+" 本", "名著导读"],
     ].map(([k,v,s])=>`
@@ -438,7 +431,7 @@
 
     const quick = [
       ["新建教案","filetext","design"],["录入成绩","table","scores"],["记作业","clipboard","homework"],
-      ["写评语","pen","composition"],["添题","sparkles","question"],["记评价","user","evaluation"],
+      ["添题","sparkles","question"],["记评价","user","evaluation"],
     ].map(([label,ic,key])=>`
       <button class="qbtn" data-quick="${key}"><span class="qi">${icon(ic,16)}</span>${label}</button>`).join("");
 
@@ -447,7 +440,6 @@
       ["design","备课与教学设计","filetext","var(--module-2)","单篇教案与板书","篇"],
       ["courseware","课件制作与课堂活动","layout","var(--module-3)","导入·朗读·活动","项"],
       ["homework","作业与练习设计","clipboard","var(--module-1)","分层作业与批改","项"],
-      ["composition","作文与批改","pen","var(--module-4)","评分与评语","篇"],
       ["question","编题中心","sparkles","var(--module-5)","题型·难度·知识点","道"],
       ["reading","现代文阅读","book-open","var(--module-2)","篇目与训练重点","篇"],
       ["classics","名著导读","library","var(--module-3)","整本书阅读","本"],
@@ -549,7 +541,6 @@
       if(key==="scores"){ state.view="scores"; save(); render(); return; }
       state.view = key; save(); render();
       if(key==="homework"){ openHomeworkModal(null); return; }
-      if(key==="composition") return;
       openRecordModal(key==="evaluation"?"evaluation":key, null);
     });
     $$("[data-go]").forEach(el => el.onclick = () => { state.view = el.dataset.go; save(); render(); });
@@ -712,6 +703,10 @@
       const body = bodyField ? r[bodyField.key] : "";
       const subParts = [r.cls, r.student, r.author, r.due ? "截止 "+r.due : "", r.date].filter(Boolean);
       const openAttr = key==="design" ? ` data-open="${r.id}"` : "";
+      const linkedRes = key==="courseware" && r.resId
+        ? (state.resources||[]).find(x=>String(x.id)===String(r.resId)) : null;
+      const dlBtn = linkedRes && linkedRes.dataUrl
+        ? `<button class="icon-btn" data-rec-dl="${linkedRes.id}" title="下载课件">${icon("download",16)}</button>` : "";
       return `<div class="rec${key==="design"?" clickable":""}"${openAttr}>
         <div class="rt" style="color:${mod.color}">${icon(mod.icon,20)}</div>
         <div class="rb">
@@ -721,6 +716,7 @@
           ${body?`<div class="rbody">${esc(body).replace(/\n/g," ")}</div>`:""}
         </div>
         <div class="racts">
+          ${dlBtn}
           <button class="icon-btn" data-edit="${r.id}" title="编辑">${icon("edit",16)}</button>
           <button class="icon-btn" data-del="${r.id}" title="删除">${icon("trash",16)}</button>
         </div>
@@ -728,7 +724,9 @@
     }).join("") || `<div class="empty"><div class="ei">${icon(mod.icon,24)}</div><b>还没有内容</b>点击右上角「新建」开始记录</div>`;
 
     const oneClick = key==="question"
-      ? `<button class="btn" id="qOneClickPaper">${icon("filetext",15)} 一键组卷导出 Word</button>` : "";
+      ? `<button class="btn" id="qOneClickPaper">${icon("filetext",15)} 一键组卷导出 Word</button>`
+      : key==="courseware"
+        ? `<button class="btn" id="cwAddPpt">${icon("upload",15)} 一键添加 PPT</button>` : "";
     $("#view").innerHTML = `
       <div class="toolbar">
         <div class="search">${icon("search",16)}<input id="q" placeholder="搜索标题、学生、知识点…" value="${esc(ui.q[key]||"")}"></div>
@@ -747,6 +745,8 @@
     };
     const oneClickBtn = $("#qOneClickPaper");
     if(oneClickBtn) oneClickBtn.onclick = oneClickQuestionPaper;
+    const pptBtn = $("#cwAddPpt");
+    if(pptBtn) pptBtn.onclick = addCoursewarePpt;
     $$("[data-edit]").forEach(b=>b.onclick=()=>{
       if(key==="design"){ openDesigner(Number(b.dataset.edit)); return; }
       openRecordModal(key, Number(b.dataset.edit));
@@ -755,14 +755,61 @@
       if(e.target.closest("[data-del]") || e.target.closest("[data-edit]")) return;
       openDesigner(Number(el.dataset.open));
     }));
+    $$("[data-rec-dl]").forEach(b=>b.onclick=()=>{
+      const res = (state.resources||[]).find(x=>String(x.id)===String(b.dataset.recDl));
+      if(res && res.dataUrl) downloadFileObj({ name:res.name, dataUrl:res.dataUrl });
+      else toast("文件不存在或已被删除");
+    });
     $$("[data-del]").forEach(b=>b.onclick=()=>{
       const r = state[key].find(x=>x.id===Number(b.dataset.del));
       if(!r) return;
-      confirmDialog(`确定删除「${r.title||"该记录"}」吗？可在回收站恢复。`, ()=>{
+      const linkedRes = key==="courseware" && r.resId
+        ? (state.resources||[]).find(x=>String(x.id)===String(r.resId)) : null;
+      const msg = linkedRes
+        ? `确定删除课件「${r.title||"该课件"}」吗？资源库中的 PPT 文件也会一并删除（可在回收站恢复）。`
+        : `确定删除「${r.title||"该记录"}」吗？可在回收站恢复。`;
+      confirmDialog(msg, ()=>{
         pushTrash(key, r.title||"该记录", r);
-        state[key] = state[key].filter(x=>x.id!==r.id); save(); render(); toast("已移入回收站");
+        state[key] = state[key].filter(x=>x.id!==r.id);
+        if(linkedRes){
+          pushTrash("resources", linkedRes.name, linkedRes);
+          state.resources = state.resources.filter(x=>String(x.id)!==String(linkedRes.id));
+        }
+        save(); render(); toast("已移入回收站");
       });
     });
+  }
+
+  /* 课件制作与课堂活动：一键添加 PPT 到资源库 */
+  function addCoursewarePpt(){
+    const inp = document.createElement("input");
+    inp.type = "file";
+    inp.accept = ".ppt,.pptx";
+    inp.onchange = async () => {
+      const file = inp.files && inp.files[0];
+      if(!file) return;
+      if(file.size > 3*1024*1024){ toast("PPT 超过 3 MB，请压缩后再添加"); return; }
+      let dataUrl = "";
+      try{ dataUrl = await readDataUrl(file); }catch(e){ toast("文件读取失败"); return; }
+      const type = extOf(file.name);
+      const res = { id:uid(), name:file.name, category:"课件", type, size:file.size,
+        favorite:false, tags:["PPT","课件"],
+        note:"由「课件制作与课堂活动」一键添加", createdAt:todayISO(), dataUrl };
+      const record = { id:uid(), title:file.name.replace(/\.[^.]+$/,""), related:"", form:"课件美化",
+        status:"已完成", note:`已保存至资源库 · ${type.toUpperCase()} · ${humanSize(file.size)}`, resId:res.id };
+      state.resources = state.resources || [];
+      state.courseware = state.courseware || [];
+      state.resources.unshift(res);
+      state.courseware.unshift(record);
+      if(!save()){
+        state.resources = state.resources.filter(x=>x.id!==res.id);
+        state.courseware = state.courseware.filter(x=>x.id!==record.id);
+        toast("保存失败：浏览器本地空间不足，请压缩 PPT 后重试");
+        return;
+      }
+      render(); toast("PPT 已添加到课件与资源库");
+    };
+    inp.click();
   }
 
   function fieldControl(f, value){
@@ -2408,8 +2455,6 @@
       ["现代文阅读平均正确率", readAvg+"%", readAvg, "var(--module-2)"],
       ["名著阅读平均进度", classicAvg+"%", classicAvg, "var(--module-3)"],
       ["作业批改率", `${hwDone}/${state.homework.length}`, pct(hwDone,state.homework.length), "var(--module-1)"],
-      ["作文批改率", `${state.composition.filter(c=>c.status==="已批改").length}/${state.composition.length}`,
-        pct(state.composition.filter(c=>c.status==="已批改").length,state.composition.length), "var(--module-4)"],
     ].map(([k,v,p,color])=>`<div class="prog"><div class="pt"><b>${k}</b><span>${v}</span></div>
       <div class="bar"><i style="width:${p}%;background:${color}"></i></div></div>`).join("");
 
@@ -3308,113 +3353,6 @@
   }
 
   /* ============================================================
-     作文批改
-     ============================================================ */
-  function renderComposition(){
-    const all = state.composition || [];
-    const q = (ui.q.composition||"").trim().toLowerCase();
-    const st = ui.status.composition || "全部";
-    const list = all.filter(r=>{
-      if(st!=="全部" && r.status!==st) return false;
-      if(!q) return true;
-      return [r.title,r.student,r.genre].join(" ").toLowerCase().includes(q);
-    });
-    const graded = all.filter(r=>r.status==="已批改").length;
-    const scores = all.filter(r=>r.score!=null).map(r=>num(r.score));
-
-    const chips = ["全部","待批改","批改中","已批改"].map(s=>`
-      <button class="chip ${st===s?"on":""}" data-comp-filter="${s}">${s}</button>`).join("");
-
-    const cards = list.map(r=>`
-      <div class="rec">
-        <div class="rt" style="color:var(--module-4)">${icon("pen",20)}</div>
-        <div class="rb">
-          <div class="rtitle">${esc(r.title||"（未命名）")}</div>
-          <div class="rsub">${esc(r.student||"—")} · ${esc(r.genre||"作文")}</div>
-          <div class="rtags">
-            <span class="tag ${tagClass(r.status)}">${esc(r.status||"待批改")}</span>
-            ${r.score!=null?`<span class="tag purple">得分 ${r.score}</span>`:""}
-          </div>
-          ${r.comment?`<div class="rbody">${esc(r.comment)}</div>`:""}
-        </div>
-        <div class="racts">
-          <button class="btn sm" data-comp-grade="${r.id}">${r.status==="已批改"?"复批":"批改"}</button>
-          <button class="icon-btn" data-comp-edit="${r.id}" title="编辑信息">${icon("edit",16)}</button>
-          <button class="icon-btn" data-comp-del="${r.id}" title="删除">${icon("trash",16)}</button>
-        </div>
-      </div>`).join("") || `<div class="empty"><div class="ei">${icon("pen",24)}</div><b>没有作文</b>点击右上角新建作文</div>`;
-
-    $("#view").innerHTML = `
-      <div class="grid g4">
-        ${simpleStat("pen","var(--module-4)","作文总数", all.length, "篇")}
-        ${simpleStat("clock","var(--module-3)","待批 / 批改中", all.filter(r=>r.status!=="已批改").length, "篇")}
-        ${simpleStat("check","var(--module-1)","已批改", graded, "篇")}
-        ${simpleStat("chart","var(--module-2)","平均分", scores.length?avg(scores).toFixed(1):"—", "")}
-      </div>
-      <div class="toolbar mt20">
-        <div class="search">${icon("search",16)}<input id="compQ" placeholder="搜索题目、学生…" value="${esc(ui.q.composition||"")}"></div>
-        <div class="chips">${chips}</div>
-        <div class="spacer"></div>
-        <button class="btn" id="compBank">${icon("chat",14)} 评语库</button>
-        <button class="btn primary" id="compAdd">${icon("plus",15)} 新建作文</button>
-      </div>
-      <div class="recs">${cards}</div>`;
-
-    $("#compQ").addEventListener("input", e=>{
-      ui.q.composition = e.target.value;
-      const pos = e.target.selectionStart;
-      renderComposition();
-      const el = $("#compQ"); if(el){ el.focus(); el.setSelectionRange(pos,pos); }
-    });
-    $$("[data-comp-filter]").forEach(b=>b.onclick=()=>{ ui.status.composition = b.dataset.compFilter; renderComposition(); });
-    $("#compAdd").onclick = ()=>openRecordModal("composition", null);
-    $("#compBank").onclick = ()=>openCommentBank("作文");
-    $$("[data-comp-grade]").forEach(b=>b.onclick=()=>openCompositionGrade(Number(b.dataset.compGrade)));
-    $$("[data-comp-edit]").forEach(b=>b.onclick=()=>openRecordModal("composition", Number(b.dataset.compEdit)));
-    $$("[data-comp-del]").forEach(b=>b.onclick=()=>{
-      const r = state.composition.find(x=>x.id===Number(b.dataset.compDel)); if(!r) return;
-      confirmDialog(`确定删除作文「${r.title||"该作文"}」吗？可在回收站恢复。`, ()=>{
-        pushTrash("composition", r.title, r);
-        state.composition = state.composition.filter(x=>x.id!==r.id);
-        save(); render(); toast("已移入回收站");
-      });
-    });
-  }
-
-  function openCompositionGrade(id){
-    const r = state.composition.find(x=>x.id===id); if(!r) return;
-    const quick = (state.comments||[]).filter(c=>c.scene==="作文");
-    openModal({
-      title:"作文批改 · " + (r.student||"") + "《" + (r.title||"") + "》",
-      body:`<div class="form-grid">
-        <div class="field"><label>得分（满分 50）</label><input type="number" id="cgScore" min="0" max="50" value="${r.score==null?"":r.score}" placeholder="0 - 50"></div>
-        <div class="field"><label>批改状态</label><select id="cgStatus">
-          ${["待批改","批改中","已批改"].map(s=>`<option ${r.status===s?"selected":""}>${s}</option>`).join("")}</select></div>
-        <div class="field full"><label>快捷评语</label>
-          <select id="cgQuick"><option value="">— 从评语库选择 —</option>
-            ${quick.map(c=>`<option value="${esc(c.text)}">${esc(c.text)}</option>`).join("")}</select></div>
-        <div class="field full"><label>批改评语</label><textarea id="cgComment" placeholder="亮点、不足与修改建议…">${esc(r.comment||"")}</textarea></div>
-      </div>`,
-      onMount(root, close){
-        $("#cgQuick", root).onchange = e=>{
-          if(!e.target.value) return;
-          const ta = $("#cgComment", root);
-          ta.value = ta.value ? ta.value + "\n" + e.target.value : e.target.value;
-        };
-        $("#mSave", root).onclick = ()=>{
-          const score = pn($("#cgScore", root).value);
-          if(score!=null && (score<0 || score>50)){ toast("得分应在 0 - 50 之间"); return; }
-          r.score = score;
-          r.status = $("#cgStatus", root).value;
-          r.comment = $("#cgComment", root).value.trim();
-          if(r.status==="待批改" && r.comment) r.status = "批改中";
-          save(); close(); render(); toast("批改已保存");
-        };
-      }
-    });
-  }
-
-  /* ============================================================
      组卷中心
      ============================================================ */
   function renderPapers(){
@@ -3824,7 +3762,7 @@
         <span class="muted" style="font-size:11.5px">${esc(new Date(t.deletedAt).toLocaleString("zh-CN"))}</span>
         <button class="btn sm" data-trs-restore="${t.id}">${icon("restore",13)} 恢复</button>
         <button class="icon-btn" data-trs-del="${t.id}" title="彻底删除">${icon("trash",15)}</button>
-      </div>`).join("") || `<div class="empty"><div class="ei">${icon("trash",24)}</div><b>回收站是空的</b>删除的资源、作业、作文等会先放在这里</div>`;
+      </div>`).join("") || `<div class="empty"><div class="ei">${icon("trash",24)}</div><b>回收站是空的</b>删除的资源、作业、课件等会先放在这里</div>`;
 
     $("#view").innerHTML = `
       <div class="toolbar">
@@ -3867,7 +3805,6 @@
     (state.design||[]).forEach(d=>add("教案", "design", d.title, d.unit||""));
     (state.courseware||[]).forEach(c=>add("课件", "courseware", c.title, c.related||""));
     (state.homework||[]).forEach(h=>add("作业", "homework", h.title, h.status||""));
-    (state.composition||[]).forEach(c=>add("作文", "composition", (c.student||"")+"《"+(c.title||"")+"》", c.status||""));
     (state.question||[]).forEach(q=>add("题目", "question", q.title, q.point||""));
     (state.reading||[]).forEach(r=>add("阅读篇目", "reading", r.title, r.author||""));
     (state.classics||[]).forEach(c=>add("名著", "classics", c.title, c.author||""));
@@ -3975,7 +3912,6 @@
     else if(v==="profile") renderProfile();
     else if(v==="papers") renderPapers();
     else if(v==="homework") renderHomework();
-    else if(v==="composition") renderComposition();
     else if(MODULES[v]) renderRecords(v);
     else renderHome();
     window.scrollTo({ top:0 });

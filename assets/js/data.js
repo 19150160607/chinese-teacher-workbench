@@ -175,20 +175,6 @@ const DEFAULT_STATE = {
       note:"已全批全改，讲评时重点讲解第 3 题的景物描写作用。" },
   ],
 
-  /* ---------- 作文与批改 ---------- */
-  composition: [
-    { id: 501, title:"校园的秋天", student:"陈佳乐", genre:"记叙文", score:44, status:"已批改",
-      comment:"选材贴近生活，银杏叶飘落的细节写得生动。若能补上人物的心理变化，情感会更饱满。" },
-    { id: 502, title:"那一次，我长大了", student:"陈语凡", genre:"记叙文", score:null, status:"待批改",
-      comment:"" },
-    { id: 503, title:"我眼中的语文", student:"陈语菲", genre:"散文", score:41, status:"已批改",
-      comment:"语言有灵气，比喻新颖。结构上注意首尾呼应，中间段落可再分层。" },
-    { id: 504, title:"成长的味道", student:"陈紫嫕", genre:"记叙文", score:null, status:"批改中",
-      comment:"已读，正在写旁批。" },
-    { id: 505, title:"父亲的手", student:"付鑫豪", genre:"记叙文", score:47, status:"已批改",
-      comment:"细节描写非常动人，手的纹理与动作贯穿全文，情感真挚。可作为范文讲评。" },
-  ],
-
   /* ---------- 编题中心 ---------- */
   question: [
     { id: 601, title:"《春》修辞手法辨析", qtype:"选择题", point:"比喻与拟人的区别", diff:"易", source:"原创",
@@ -433,17 +419,6 @@ const MODULES = {
       { key:"note", label:"作业说明", type:"textarea", full:true, body:true },
     ],
   },
-  composition: {
-    key:"composition", name:"作文与批改", actionLabel:"作文", icon:"pen", color:"var(--module-4)",
-    desc:"学生作文 · 评分 · 评语", titleLabel:"作文题目", unitName:"篇",
-    fields:[
-      { key:"student", label:"学生姓名", type:"text", ph:"张小雨", card:true },
-      { key:"genre", label:"文体", type:"select", options:["记叙文","议论文","说明文","散文"], card:true },
-      { key:"score", label:"得分（满分 50）", type:"number", ph:"44", card:true, suffix:"分" },
-      { key:"status", label:"状态", type:"select", options:["待批改","批改中","已批改"], card:true },
-      { key:"comment", label:"批改评语", type:"textarea", full:true, body:true },
-    ],
-  },
   question: {
     key:"question", name:"编题中心", actionLabel:"题目", icon:"sparkles", color:"var(--module-5)",
     desc:"题库 · 题型 · 难度 · 知识点", titleLabel:"题目名称", unitName:"道",
@@ -496,7 +471,7 @@ const NAV = [
   { group:"总览", items:[ ["home","首页总工作台","home"], ["prep","备课中心","book"] ] },
   { group:"教学资源", items:[ ["resources","资源库","folder"], ["textbook","教材目录","book-open"] ] },
   { group:"备课与教学", items:[ ["design","备课与教学设计","filetext"], ["courseware","课件制作与课堂活动","layout"], ["homework","作业管理","clipboard"] ] },
-  { group:"写作与命题", items:[ ["composition","作文与批改","pen"], ["question","编题中心","sparkles"], ["papers","组卷中心","layers"] ] },
+  { group:"写作与命题", items:[ ["question","编题中心","sparkles"], ["papers","组卷中心","layers"] ] },
   { group:"阅读教学", items:[ ["reading","现代文阅读","book-open"], ["classics","名著导读","library"] ] },
   { group:"学情与成绩", items:[ ["analytics","学情分析与学生评价","chart"], ["scores","考试成绩录入","table"] ] },
   { group:"班级与成长", items:[ ["classes","班级与学生档案","graduation"], ["records","阅读与写作记录","archive"] ] },
