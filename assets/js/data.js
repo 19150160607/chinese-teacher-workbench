@@ -57,7 +57,7 @@ function buildRosterRows(scoreMap){
 
 const DEFAULT_STATE = {
   view: "home",
-  profile: { name:"王雅琴", subject:"语文", grade:"八年级", classes:["初2026级4班"], school:"成都教科院附中（成都高新中学）一街校区" },
+  profile: { name:"黄思雨", subject:"语文", grade:"八年级", classes:["初2026级4班"], school:"成都教科院附中（成都高新中学）一街校区" },
 
   todos: [
     { id: 101, text:"批改初二(3)班作文《那一次，我长大了》", note:"还剩 18 份未批", level:"high", done:false },
@@ -69,7 +69,7 @@ const DEFAULT_STATE = {
 
   /* ---------- 备课与教学设计 ---------- */
   design: [
-    { id: 201, title:"第一单元：四季美景", unit:"第一单元", teacher:"王雅琴", grade:"八年级", volume:"上册", status:"已完成",
+    { id: 201, title:"第一单元：四季美景", unit:"第一单元", teacher:"黄思雨", grade:"八年级", volume:"上册", status:"已完成",
       curriculum:"《义务教育语文课程标准》要求：欣赏文学作品，有自己的情感体验，初步领悟作品内涵，从中获得对自然、社会、人生的有益启示；品味作品中富于表现力的语言。",
       textbook:"本单元以“四季美景”为主题，选编《春》《济南的冬天》《雨的四季》及古代诗歌四首。三篇散文均以细腻的景物描写抒发情感，是学习写景抒情的重要范例。",
       unitGoals:"1. 语言建构与运用：积累景物描写词语，学习比喻、拟人的表达。\n2. 思维发展与提升：梳理写景层次，把握景物特征。\n3. 审美鉴赏与创造：感受自然之美，体会情景交融。\n4. 文化传承与理解：诵读古诗，感受传统文化中的自然情怀。",
@@ -88,7 +88,7 @@ const DEFAULT_STATE = {
       l2Board:"济南的冬天\n总写：温晴 → 分写：山（秀气）· 水（清亮）→ 赞美",
       l2Reflection:"对比导入效果好；拟人句批注需示范，部分学生仍停留在表面。",
       l2Images:[] },
-    { id: 202, title:"第二单元：至爱亲情", unit:"第二单元", teacher:"王雅琴", grade:"八年级", volume:"上册", status:"待审",
+    { id: 202, title:"第二单元：至爱亲情", unit:"第二单元", teacher:"黄思雨", grade:"八年级", volume:"上册", status:"待审",
       curriculum:"课标要求：阅读叙事性作品，了解事件梗概，能简单描述印象深刻的人物与场景；品味富有表现力的语言，体会作者的情感态度。",
       textbook:"本单元以“至爱亲情”为主题，选编《秋天的怀念》《散步》《散文诗二首》。文章多从生活小事切入，在细节中见深情，适合训练圈点批注与朗读体味。",
       unitGoals:"1. 学习通过细节描写表现亲情的写法。\n2. 把握文章情感线索，体会含蓄深沉的情感。\n3. 联系生活，学会感恩与表达。",
@@ -107,7 +107,7 @@ const DEFAULT_STATE = {
       l2Board:"散步 · 莫怀戚\n分歧 → 谦让 → 整个世界",
       l2Reflection:"",
       l2Images:[] },
-    { id: 203, title:"整本书阅读：《朝花夕拾》", unit:"整本书阅读", teacher:"王雅琴", grade:"八年级", volume:"上册", status:"草案",
+    { id: 203, title:"整本书阅读：《朝花夕拾》", unit:"整本书阅读", teacher:"黄思雨", grade:"八年级", volume:"上册", status:"草案",
       curriculum:"课标要求：每学年阅读两三部名著，掌握精读、略读和浏览的方法；能对作品中感人的情境和形象说出自己的体验。",
       textbook:"《朝花夕拾》是鲁迅的回忆性散文集，共十篇。以“童年—少年—青年”为序，温情回忆与理性批判并存，适合开展人物卡片与专题探究。",
       unitGoals:"1. 了解写作背景与篇目结构。\n2. 学习用人物卡片梳理形象。\n3. 体会双重视角下的温情与批判。",
@@ -126,7 +126,7 @@ const DEFAULT_STATE = {
       l2Board:"专题探究\n人物 · 风俗 · 批判 → 证据 → 观点",
       l2Reflection:"",
       l2Images:[] },
-    { id: 204, title:"第一单元：热爱生活，热爱写作", unit:"第一单元", teacher:"王雅琴", grade:"八年级", volume:"上册", status:"草案",
+    { id: 204, title:"第一单元：热爱生活，热爱写作", unit:"第一单元", teacher:"黄思雨", grade:"八年级", volume:"上册", status:"草案",
       curriculum:"课标要求：写作要有真情实感，力求表达自己对自然、社会、人生的感受与思考；多角度观察生活，发现生活中的丰富素材。",
       textbook:"本单元写作专题强调从生活中选材，用细节把事件写具体，为后续写人记事打基础。",
       unitGoals:"1. 学会从生活中选取写作素材。\n2. 运用细节描写把事件写具体。\n3. 表达真情实感。",
@@ -247,7 +247,7 @@ const DEFAULT_STATE = {
     }) },
   ],
   /* ---------- 账号 · 学期 · 课表 ---------- */
-  auth: { loggedIn:false, username:"王雅琴", password:"123456" },
+  auth: { loggedIn:false, username:"黄思雨", password:"123456" },
   semester: { year:"2026-2027", term:"第一学期", start:"2026-09-01", end:"2027-01-25", weeks:20 },
   schedule: [
     { id:1, day:1, period:"第 1 节", cls:"初2026级4班", topic:"《春》精读", room:"教学楼 302" },

@@ -72,11 +72,12 @@
         if(!e.type) e.type = /期中/.test(e.name) ? "期中考试" : /期末/.test(e.name) ? "期末考试" : /模拟/.test(e.name) ? "模拟考试" : "月考";
       });
     }
-    // 登录账号与教师姓名保持一致（旧数据默认账号为“王雅琴”时）
-    if(base.auth && base.profile && base.auth.username === "王雅琴"
-      && base.profile.name && base.profile.name !== "王雅琴"){
-      base.auth.username = base.profile.name;
+    // 教师账号迁移：旧默认“王雅琴”统一改为“黄思雨”
+    if(base.profile && base.profile.name === "王雅琴") base.profile.name = "黄思雨";
+    if(base.auth && base.auth.username === "王雅琴"){
+      base.auth.username = (base.profile && base.profile.name) || "黄思雨";
     }
+    (base.design || []).forEach(d => { if(d.teacher === "王雅琴") d.teacher = "黄思雨"; });
     return base;
   }
   function save(){
@@ -726,11 +727,14 @@
       </div>`;
     }).join("") || `<div class="empty"><div class="ei">${icon(mod.icon,24)}</div><b>还没有内容</b>点击右上角「新建」开始记录</div>`;
 
+    const oneClick = key==="question"
+      ? `<button class="btn" id="qOneClickPaper">${icon("filetext",15)} 一键组卷导出 Word</button>` : "";
     $("#view").innerHTML = `
       <div class="toolbar">
         <div class="search">${icon("search",16)}<input id="q" placeholder="搜索标题、学生、知识点…" value="${esc(ui.q[key]||"")}"></div>
         <div class="chips">${chips}</div>
         <div class="spacer"></div>
+        ${oneClick}
         <button class="btn primary" id="addRec">${icon("plus",15)} 新建</button>
       </div>
       <div class="recs">${cards}</div>`;
@@ -741,6 +745,8 @@
       if(key==="design"){ createDesign(); return; }
       openRecordModal(key, null);
     };
+    const oneClickBtn = $("#qOneClickPaper");
+    if(oneClickBtn) oneClickBtn.onclick = oneClickQuestionPaper;
     $$("[data-edit]").forEach(b=>b.onclick=()=>{
       if(key==="design"){ openDesigner(Number(b.dataset.edit)); return; }
       openRecordModal(key, Number(b.dataset.edit));
@@ -3511,11 +3517,62 @@
     openModal({
       title:"试卷预览", wide:true, body,
       foot:`<button class="btn" data-close>关闭</button>
+        <button class="btn" id="ppWord">${icon("download",14)} 导出 Word</button>
         <button class="btn primary" id="ppPrint">${icon("printer",14)} 打印试卷</button>`,
       onMount(root, close){
+        $("#ppWord", root).onclick = ()=>exportPaperWord(p);
         $("#ppPrint", root).onclick = ()=>printHTML(p.title, body);
       }
     });
+  }
+
+  /* 一键组卷并导出 Word（编题中心） */
+  function oneClickQuestionPaper(){
+    const list = filteredRecords("question");
+    if(!list.length){ toast("题库暂无可组卷的题目"); return; }
+    const paper = {
+      id:uid(), title:`语文练习卷 · ${todayISO()}`,
+      qids:list.map(q=>q.id), note:`由编题中心一键组卷，共 ${list.length} 道题`, createdAt:todayISO(),
+    };
+    state.papers = state.papers || [];
+    state.papers.unshift(paper);
+    save();
+    exportPaperWord(paper);
+    toast(`已自动组卷 ${list.length} 道题，Word 正在下载`);
+  }
+  function buildPaperDocxBlob(p){
+    const qs = (p.qids||[]).map(id=>state.question.find(q=>String(q.id)===String(id))).filter(Boolean);
+    const parts = [];
+    parts.push(docxPara(p.title || "语文练习卷", { bold:true, size:36, align:"center", font:"黑体", before:120 }));
+    parts.push(docxPara("班级：____________　姓名：____________　学号：________　得分：________", { size:21, align:"center" }));
+    parts.push(docxPara(" ", { size:18 }));
+    qs.forEach((q,i)=>{
+      const stemLines = String(q.stem||q.title||"").split(/\r?\n/);
+      parts.push(docxPara(`${i+1}. ${stemLines[0]||""}`, { size:24, before:60 }));
+      stemLines.slice(1).forEach(line=>parts.push(docxPara(line, { size:24, indent:420 })));
+    });
+    parts.push(`<w:p><w:r><w:br w:type="page"/></w:r></w:p>`);
+    parts.push(docxPara("参考答案与评分要点", { bold:true, size:30, align:"center", font:"黑体", before:120 }));
+    qs.forEach((q,i)=>{
+      const ansLines = String(q.answer||"").split(/\r?\n/).filter(x=>x.trim());
+      if(!ansLines.length){ parts.push(docxPara(`${i+1}. （略）`, { size:22 })); return; }
+      ansLines.forEach((line,j)=>parts.push(docxPara(j===0?`${i+1}. ${line}`:line, { size:22 })));
+    });
+    const documentXml = `${XML_HEAD}<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><w:body>${parts.join("")}<w:sectPr><w:pgSz w:w="11906" w:h="16838"/><w:pgMar w:top="1134" w:right="1134" w:bottom="1134" w:left="1134" w:header="680" w:footer="680" w:gutter="0"/><w:cols w:space="425" w:num="1"/></w:sectPr></w:body></w:document>`;
+    const contentTypes = `${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>`;
+    const rootRels = `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+    const docRels = `${XML_HEAD}<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rIdStyles" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`;
+    const stylesXml = `${XML_HEAD}<w:styles xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="宋体" w:hAnsi="宋体" w:eastAsia="宋体"/><w:sz w:val="24"/><w:szCs w:val="24"/></w:rPr></w:rPrDefault></w:docDefaults></w:styles>`;
+    return zipStore([
+      { name:"[Content_Types].xml", data:contentTypes },
+      { name:"_rels/.rels", data:rootRels },
+      { name:"word/document.xml", data:documentXml },
+      { name:"word/_rels/document.xml.rels", data:docRels },
+      { name:"word/styles.xml", data:stylesXml },
+    ]);
+  }
+  function exportPaperWord(p){
+    downloadBlob(buildPaperDocxBlob(p), safeFile(p.title || "语文练习卷") + ".docx");
   }
 
   /* ============================================================
@@ -3875,7 +3932,7 @@
             <input id="lgPass" type="password" placeholder="请输入密码" autocomplete="current-password"></div>
           <div class="login-err" id="lgErr"></div>
           <button class="btn primary login-btn" type="submit">登录工作台</button>
-          <p class="login-tip">初始账号：${esc(a.username||"王雅琴")}　初始密码：${esc(a.password||"123456")}<br>全部数据仅保存在本机浏览器，不会上传</p>
+          <p class="login-tip">初始账号：${esc(a.username||"黄思雨")}　初始密码：${esc(a.password||"123456")}<br>全部数据仅保存在本机浏览器，不会上传</p>
         </form>
       </div>`;
     $("#loginForm").onsubmit = e => {
